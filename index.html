@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pocket — Inventory Manager</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-topbar">
+      <div class="window-title">
+        <span class="app-brand">Pocket</span>
+        <span class="title-dot">·</span>
+        <span id="screen-title">Home</span>
+      </div>
+
+      <div class="network-controls">
+        <button id="network-toggle" class="network-pill online" title="Toggle Online / Offline">
+          <span class="status-dot"></span>
+          <span id="network-label">Online (5G)</span>
+        </button>
+        <button id="window-close-btn" class="window-close" title="Return to Home">✕</button>
+      </div>
+    </header>
+
+    <div id="status-banner-area"></div>
+
+    <main class="screen-viewport">
+      <!-- SCREEN 1: HOME / MAIN DASHBOARD -->
+      <section id="screen-home" class="screen active">
+        <div class="search-trigger-bar">
+          <span class="icon">🔍</span>
+          <input
+            type="text"
+            id="home-quick-search"
+            placeholder="Search inventory"
+            aria-label="Search inventory"
+          />
+        </div>
+
+        <div id="location-groups-container" class="location-groups"></div>
+
+        <div class="home-actions-row">
+          <button id="btn-scan-barcode-home" class="btn btn-secondary">
+            <span>📷</span> Scan Barcode
+          </button>
+          <button id="btn-add-item-home" class="btn btn-primary">
+            <span>+</span> Add Item
+          </button>
+        </div>
+
+        <button id="fab-scan" class="fab" title="Quick Scan Barcode">+</button>
+      </section>
+
+      <!-- SCREEN 2: SEARCH RESULTS -->
+      <section id="screen-search" class="screen">
+        <div class="search-input-box">
+          <span class="icon">🔍</span>
+          <input
+            type="text"
+            id="search-query"
+            placeholder="Search exact or partial name"
+          />
+          <button id="clear-search-btn" class="icon-clear" title="Clear">✕</button>
+        </div>
+
+        <div class="filter-row">
+          <div class="filter-group">
+            <label for="filter-category">Category</label>
+            <select id="filter-category">
+              <option value="All">All</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-color">Color</label>
+            <select id="filter-color">
+              <option value="All">All</option>
+              <option value="Blue">Blue</option>
+              <option value="Red">Red</option>
+              <option value="Black">Black</option>
+              <option value="White">White</option>
+              <option value="Yellow">Yellow</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="search-results-list" class="results-list"></div>
+      </section>
+
+      <!-- SCREEN 3: ITEM DETAIL -->
+      <section id="screen-detail" class="screen">
+        <div id="detail-content"></div>
+      </section>
+
+      <!-- SCREEN 4: ADD / EDIT ITEM -->
+      <section id="screen-form" class="screen">
+        <form id="item-form" class="pocket-form">
+          <input type="hidden" id="form-item-id" />
+
+          <div class="form-field">
+            <label for="form-name">Item Name *</label>
+            <input type="text" id="form-name" placeholder="Enter item name" required />
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="form-category">Category</label>
+              <input list="category-options" id="form-category" placeholder="Select or type category" />
+              <datalist id="category-options"></datalist>
+            </div>
+
+            <div class="form-field">
+              <label for="form-color">Color</label>
+              <select id="form-color">
+                <option value="Blue">Blue</option>
+                <option value="Red">Red</option>
+                <option value="Black">Black</option>
+                <option value="White">White</option>
+                <option value="Yellow">Yellow</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="form-location">Primary Location</label>
+            <input list="location-options" id="form-location" placeholder="e.g., Home, Dorm, Storage Unit" />
+            <datalist id="location-options"></datalist>
+          </div>
+
+          <div class="form-field">
+            <label for="form-sublocation">Sublocation</label>
+            <input list="sublocation-options" id="form-sublocation" placeholder="e.g., Shelf B, Drawer" />
+            <datalist id="sublocation-options"></datalist>
+          </div>
+
+          <div class="media-actions-row">
+            <label class="btn btn-outline file-upload-label">
+              🖼️ Upload Image
+              <input type="file" id="form-image-input" accept="image/*" hidden />
+            </label>
+            <button type="button" id="form-scan-barcode-btn" class="btn btn-outline">
+              📷 Scan Barcode
+            </button>
+          </div>
+
+          <div id="form-image-preview" class="image-preview hidden"></div>
+
+          <div class="form-field">
+            <label for="form-description">Description (optional)</label>
+            <textarea
+              id="form-description"
+              rows="3"
+              placeholder="Add notes or details..."
+            ></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Save Item</button>
+        </form>
+      </section>
+
+      <!-- BARCODE SCANNER VIEWFINDER -->
+      <section id="screen-scanner" class="screen scanner-mode">
+        <div class="scanner-header">
+          <h3>Scan Barcode</h3>
+          <p>Align camera with UPC on box</p>
+        </div>
+
+        <div class="viewfinder">
+          <div class="barcode-bars">
+            <span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="scan-laser"></div>
+        </div>
+
+        <div id="scan-feedback-pill" class="scan-feedback hidden">
+          Scan registered + haptic buzz
+        </div>
+
+        <div class="scanner-controls">
+          <button id="btn-trigger-scan" class="btn btn-success btn-block">
+            Simulate UPC Scan
+          </button>
+          <button id="btn-scan-batch" class="btn btn-secondary btn-block">
+            Batch Scan (4 Boxes)
+          </button>
+          <button id="btn-exit-scanner" class="btn btn-ghost btn-block">
+            Done & View Storage Unit
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCREEN 5: QUICK LOCATION UPDATE MODAL -->
+    <div id="quick-update-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h3 class="modal-title">Quick Location Update</h3>
+        <p class="modal-subtitle">
+          Move <strong id="qu-item-name">Item</strong> to:
+        </p>
+
+        <div class="form-field">
+          <label for="qu-select-location">Choose Location</label>
+          <select id="qu-select-location"></select>
+        </div>
+
+        <div class="form-field">
+          <input
+            type="text"
+            id="qu-new-location"
+            placeholder="Or enter new location"
+          />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="qu-cancel-btn" class="btn btn-outline">Cancel</button>
+          <button type="button" id="qu-save-btn" class="btn btn-primary">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST CONFIRMATION -->
+    <div id="toast-notification" class="toast hidden">
+      <div class="toast-header">
+        <span>Toast confirmation</span>
+        <button id="toast-close-x" aria-label="Close">✕</button>
+      </div>
+      <div class="toast-body">
+        <p id="toast-message">Location Updated</p>
+        <button id="toast-dismiss-btn" class="btn-toast-dismiss">Dismiss</button>
+      </div>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <button class="nav-tab active" data-target="home">Home</button>
+      <button class="nav-tab" data-target="search">Search</button>
+      <button class="nav-tab" data-target="form">Add Item</button>
+      <button class="nav-tab" data-target="settings">Refresh</button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
