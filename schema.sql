@@ -142,3 +142,8 @@ SELECT u.name AS user_name, u.email, gm.role
 FROM user u
 JOIN group_member gm ON u.user_id = gm.user_id
 WHERE gm.group_id = 1;
+
+
+UPDATE user 
+SET password_hash = '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi' 
+WHERE email = 'dave@msoe.edu';
