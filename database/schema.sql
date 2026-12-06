@@ -89,10 +89,6 @@ CREATE TABLE IF NOT EXISTS item_category (
 );
 
 
--- =========================================================================
--- Non-Trivial Query Demonstrations (Project Requirements)
--- =========================================================================
-
 -- Query 1: Multi-Table Hierarchy Join
 -- Purpose: Retrieves all inventory items along with their full storage hierarchy 
 -- (Primary Location, optional Sublocation, and parent Inventory Group). 
