@@ -19,7 +19,7 @@ Final project Database for CSC3320
 ## Tech Stack
 
 * **Database:** MySQL (`pocket_db`) with relational constraints and foreign key cascading.
-* **Backend:** Python (`mysql-connector-python`), with planned Node.js / Express REST API integration.
+* **Backend:** Node.js / Express REST API integration.
 * **Frontend:** React (Web) and React Native / PWA (Mobile).
 * **Version Control:** Git & GitHub
 
@@ -46,4 +46,4 @@ The relational schema comprises 8 core tables:
 2. Run the database initialization script to create `pocket_db` and all tables:
 
    ```powershell
-   python init_db.py
+   npm start
