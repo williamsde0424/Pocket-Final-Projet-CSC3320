@@ -59,19 +59,36 @@ const itemFields = `
   LEFT JOIN sublocation AS s ON i.sub_id = s.sub_id
 `;
 
+function parsePositiveIntId(rawId) {
+    if (!/^\d+$/.test(String(rawId || '').trim())) return null;
+    const parsed = Number(rawId);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
 async function ensurePrimaryLocation(conn, targetGroupId, locName) {
-    const clean = (locName || 'Home').trim();
+    const clean = (locName || 'Home').trim() || 'Home';
     const [rows] = await conn.execute(
         'SELECT loc_id FROM primary_location WHERE group_id = ? AND name = ? LIMIT 1',
         [targetGroupId, clean],
     );
     if (rows.length > 0) return rows[0].loc_id;
 
-    const [ins] = await conn.execute(
-        'INSERT INTO primary_location (group_id, name) VALUES (?, ?)',
-        [targetGroupId, clean],
-    );
-    return ins.insertId;
+    try {
+        const [ins] = await conn.execute(
+            'INSERT INTO primary_location (group_id, name) VALUES (?, ?)',
+            [targetGroupId, clean],
+        );
+        return ins.insertId;
+    } catch (err) {
+        if (err.code === 'ER_DUP_ENTRY') {
+            const [retryRows] = await conn.execute(
+                'SELECT loc_id FROM primary_location WHERE group_id = ? AND name = ? LIMIT 1',
+                [targetGroupId, clean],
+            );
+            if (retryRows.length > 0) return retryRows[0].loc_id;
+        }
+        throw err;
+    }
 }
 
 async function ensureSublocation(conn, locId, subName) {
@@ -84,11 +101,22 @@ async function ensureSublocation(conn, locId, subName) {
     );
     if (rows.length > 0) return rows[0].sub_id;
 
-    const [ins] = await conn.execute(
-        'INSERT INTO sublocation (loc_id, name) VALUES (?, ?)',
-        [locId, clean],
-    );
-    return ins.insertId;
+    try {
+        const [ins] = await conn.execute(
+            'INSERT INTO sublocation (loc_id, name) VALUES (?, ?)',
+            [locId, clean],
+        );
+        return ins.insertId;
+    } catch (err) {
+        if (err.code === 'ER_DUP_ENTRY') {
+            const [retryRows] = await conn.execute(
+                'SELECT sub_id FROM sublocation WHERE loc_id = ? AND name = ? LIMIT 1',
+                [locId, clean],
+            );
+            if (retryRows.length > 0) return retryRows[0].sub_id;
+        }
+        throw err;
+    }
 }
 
 async function syncCategory(conn, targetGroupId, itemId, categoryName) {
@@ -104,11 +132,24 @@ async function syncCategory(conn, targetGroupId, itemId, categoryName) {
     if (rows.length > 0) {
         catId = rows[0].cat_id;
     } else {
-        const [ins] = await conn.execute(
-            'INSERT INTO category (group_id, name) VALUES (?, ?)',
-            [targetGroupId, clean],
-        );
-        catId = ins.insertId;
+        try {
+            const [ins] = await conn.execute(
+                'INSERT INTO category (group_id, name) VALUES (?, ?)',
+                [targetGroupId, clean],
+            );
+            catId = ins.insertId;
+        } catch (err) {
+            if (err.code === 'ER_DUP_ENTRY') {
+                const [retryRows] = await conn.execute(
+                    'SELECT cat_id FROM category WHERE group_id = ? AND name = ? LIMIT 1',
+                    [targetGroupId, clean],
+                );
+                if (retryRows.length > 0) catId = retryRows[0].cat_id;
+                else throw err;
+            } else {
+                throw err;
+            }
+        }
     }
 
     await conn.execute('DELETE FROM item_category WHERE item_id = ?', [itemId]);
@@ -223,7 +264,7 @@ app.get('/api/items/name/:name', async (req, res) => {
 
 app.post('/api/items', async (req, res) => {
     const { name, description, image_url, primary_location, sublocation, category } = req.body;
-    if (!name || !name.trim()) {
+    if (!name || typeof name !== 'string' || !name.trim()) {
         return res.status(400).json({ error: 'Item name is required' });
     }
 
@@ -251,8 +292,15 @@ app.post('/api/items', async (req, res) => {
 });
 
 app.put('/api/items/:id', async (req, res) => {
-    const itemId = Number(req.params.id);
+    const itemId = parsePositiveIntId(req.params.id);
+    if (!itemId) {
+        return res.status(404).json({ error: 'Item not found' });
+    }
+
     const { name, description, image_url, primary_location, sublocation, category } = req.body;
+    if (name !== undefined && (typeof name !== 'string' || !name.trim())) {
+        return res.status(400).json({ error: 'Item name is required' });
+    }
 
     const conn = await pool.getConnection();
     try {
@@ -302,9 +350,18 @@ app.put('/api/items/:id', async (req, res) => {
 });
 
 app.delete('/api/items/:id', async (req, res) => {
-    const itemId = Number(req.params.id);
+    const itemId = parsePositiveIntId(req.params.id);
+    if (!itemId) {
+        return res.status(404).json({ error: 'Item not found' });
+    }
+
     try {
-        const [result] = await pool.execute('DELETE FROM item WHERE item_id = ?', [itemId]);
+        const [result] = await pool.execute(
+            `DELETE i FROM item AS i
+             JOIN primary_location AS pl ON i.loc_id = pl.loc_id
+             WHERE i.item_id = ? AND pl.group_id = ?`,
+            [itemId, groupId],
+        );
         if (result.affectedRows === 0) {
             return res.status(404).json({ error: 'Item not found' });
         }

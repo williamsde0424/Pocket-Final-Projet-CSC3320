@@ -49,6 +49,28 @@ let state = {
 
 let nameSearchDebounceTimer = null;
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function sanitizeImageUrl(url) {
+  const trimmed = String(url ?? "").trim();
+  if (!trimmed) return "";
+  if (
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("data:image/")
+  ) {
+    return trimmed;
+  }
+  return "";
+}
+
 function readJson(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -440,11 +462,11 @@ function populateSelectors() {
   const prevCat = filterCat.value || "All";
   filterCat.innerHTML =
     `<option value="All">All</option>` +
-    state.categories.map((c) => `<option value="${c}">${c}</option>`).join("");
+    state.categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
   filterCat.value = [...filterCat.options].some((o) => o.value === prevCat) ? prevCat : "All";
 
   document.getElementById("category-options").innerHTML = state.categories
-    .map((c) => `<option value="${c}"></option>`)
+    .map((c) => `<option value="${escapeHtml(c)}"></option>`)
     .join("");
 
   const locNames = [
@@ -455,11 +477,11 @@ function populateSelectors() {
   ];
 
   document.getElementById("location-options").innerHTML = locNames
-    .map((n) => `<option value="${n}"></option>`)
+    .map((n) => `<option value="${escapeHtml(n)}"></option>`)
     .join("");
 
   document.getElementById("qu-select-location").innerHTML = locNames
-    .map((n) => `<option value="${n}">${n}</option>`)
+    .map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`)
     .join("");
 
   const subNames = [
@@ -470,7 +492,7 @@ function populateSelectors() {
   ];
 
   document.getElementById("sublocation-options").innerHTML = subNames
-    .map((s) => `<option value="${s}"></option>`)
+    .map((s) => `<option value="${escapeHtml(s)}"></option>`)
     .join("");
 }
 
@@ -540,6 +562,7 @@ function renderHome() {
       const locItems = state.items.filter((i) => i.primary_location === loc);
       const pendingCount = locItems.filter((i) => i.status === "Sync Pending").length;
       const isExpanded = state.expandedLocation === loc;
+      const safeLoc = escapeHtml(loc);
 
       const subtitle =
         pendingCount > 0
@@ -550,20 +573,20 @@ function renderHome() {
         ? `<div class="location-items-drawer">
             ${
               locItems.length === 0
-                ? `<div class="mini-item-row"><span>No items in ${loc}</span></div>`
+                ? `<div class="mini-item-row"><span>No items in ${safeLoc}</span></div>`
                 : locItems
                     .map(
                       (item) => `
-                  <div class="mini-item-row" data-item-id="${item.item_id}">
+                  <div class="mini-item-row" data-item-id="${escapeHtml(item.item_id)}">
                     <div>
-                      <strong>${item.name}</strong>
+                      <strong>${escapeHtml(item.name)}</strong>
                       <div style="font-size:0.74rem;color:#475569;">
                         ${item.status === "Sync Pending" ? "☁ Sync Pending" : "✓ Synced"} · ${
-                        item.sublocation || "No sublocation"
+                        escapeHtml(item.sublocation || "No sublocation")
                       }
                       </div>
                     </div>
-                    <button class="quick-update-link" data-qu-id="${item.item_id}">Quick Update</button>
+                    <button class="quick-update-link" data-qu-id="${escapeHtml(item.item_id)}">Quick Update</button>
                   </div>`
                     )
                     .join("")
@@ -572,9 +595,9 @@ function renderHome() {
         : "";
 
       return `
-        <div class="location-card ${pendingCount > 0 ? "has-pending" : ""}" data-loc="${loc}">
-          <h3>${loc}</h3>
-          <p>${subtitle}</p>
+        <div class="location-card ${pendingCount > 0 ? "has-pending" : ""}" data-loc="${safeLoc}">
+          <h3>${safeLoc}</h3>
+          <p>${escapeHtml(subtitle)}</p>
           ${drawerHtml}
         </div>
       `;
@@ -618,16 +641,16 @@ function renderSearchResultsList(filtered) {
     .map((item) => {
       const isPending = item.status === "Sync Pending";
       return `
-        <div class="result-card ${isPending ? "sync-pending" : ""}" data-id="${item.item_id}">
-          <h4>${item.name}</h4>
-          <div class="result-meta">${item.primary_location}${
-        item.sublocation ? ` · ${item.sublocation}` : ""
+        <div class="result-card ${isPending ? "sync-pending" : ""}" data-id="${escapeHtml(item.item_id)}">
+          <h4>${escapeHtml(item.name)}</h4>
+          <div class="result-meta">${escapeHtml(item.primary_location)}${
+        item.sublocation ? ` · ${escapeHtml(item.sublocation)}` : ""
       }</div>
           <div class="sync-badge ${isPending ? "pending" : "synced"}">
             ${isPending ? "☁ Sync Pending" : "✓ Synced"}
           </div>
           <div>
-            <button class="quick-update-link" data-qu-id="${item.item_id}">Quick Update</button>
+            <button class="quick-update-link" data-qu-id="${escapeHtml(item.item_id)}">Quick Update</button>
           </div>
         </div>
       `;
@@ -665,22 +688,28 @@ function renderDetail() {
   }
 
   const isPending = item.status === "Sync Pending";
+  const safeName = escapeHtml(item.name);
+  const safeLoc = escapeHtml(item.primary_location);
+  const safeSub = escapeHtml(item.sublocation || "None");
+  const safeStatus = escapeHtml(item.status || "Synced");
+  const safeDesc = item.description ? escapeHtml(item.description) : "";
+  const safeImgUrl = sanitizeImageUrl(item.image_url);
 
   container.innerHTML = `
     <div class="item-photo-box">
       ${
-        item.image_url
-          ? `<img src="${item.image_url}" alt="${item.name}" />`
-          : `<span class="photo-placeholder-lines">${item.name} — photo</span>`
+        safeImgUrl
+          ? `<img src="${escapeHtml(safeImgUrl)}" alt="${safeName}" />`
+          : `<span class="photo-placeholder-lines">${safeName} — photo</span>`
       }
     </div>
 
     <div class="detail-meta-card ${isPending ? "pending" : ""}">
-      <div><strong>Item Name:</strong> ${item.name}</div>
-      <div><strong>Primary Location:</strong> ${item.primary_location}</div>
-      <div><strong>Sublocation:</strong> ${item.sublocation || "None"}</div>
-      <div><strong>Status:</strong> ${item.status || "Synced"}</div>
-      ${item.description ? `<div style="margin-top:6px;"><em>${item.description}</em></div>` : ""}
+      <div><strong>Item Name:</strong> ${safeName}</div>
+      <div><strong>Primary Location:</strong> ${safeLoc}</div>
+      <div><strong>Sublocation:</strong> ${safeSub}</div>
+      <div><strong>Status:</strong> ${safeStatus}</div>
+      ${safeDesc ? `<div style="margin-top:6px;"><em>${safeDesc}</em></div>` : ""}
     </div>
 
     <div class="detail-actions">
@@ -717,9 +746,10 @@ function openItemForm(item = null) {
   document.getElementById("form-description").value = item?.description || "";
 
   const preview = document.getElementById("form-image-preview");
-  if (item && item.image_url) {
-    preview.innerHTML = `<img src="${item.image_url}" alt="Preview" />`;
-    preview.dataset.imageData = item.image_url;
+  const safeImgUrl = item ? sanitizeImageUrl(item.image_url) : "";
+  if (safeImgUrl) {
+    preview.innerHTML = `<img src="${escapeHtml(safeImgUrl)}" alt="Preview" />`;
+    preview.dataset.imageData = safeImgUrl;
     preview.classList.remove("hidden");
   } else {
     preview.innerHTML = "";
@@ -852,10 +882,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
+      const safeDataUrl = sanitizeImageUrl(reader.result);
       const preview = document.getElementById("form-image-preview");
-      preview.innerHTML = `<img src="${reader.result}" alt="Uploaded Preview" />`;
-      preview.dataset.imageData = reader.result;
-      preview.classList.remove("hidden");
+      if (safeDataUrl) {
+        preview.innerHTML = `<img src="${escapeHtml(safeDataUrl)}" alt="Uploaded Preview" />`;
+        preview.dataset.imageData = safeDataUrl;
+        preview.classList.remove("hidden");
+      }
     };
     reader.readAsDataURL(file);
   });

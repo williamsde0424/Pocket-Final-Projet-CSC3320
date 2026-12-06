@@ -278,4 +278,31 @@ describe('SLICE-3: Item Creation, Update & Deletion', () => {
         assert.equal(del2.status, 404);
         assert.deepEqual(del2.body, { error: 'Item not found' });
     });
+
+    it('TEST-13: PUT /api/items/:id rejects blank name with 400 and invalid ID with 404', async () => {
+        const created = await api('/api/items', {
+            method: 'POST',
+            body: JSON.stringify({
+                name: `${RUN_TAG}_ValidateNameItem`,
+                primary_location: 'Home',
+            }),
+        });
+        assert.equal(created.status, 201);
+        const id = created.body.item_id;
+        createdItemIds.push(id);
+
+        const blankNameRes = await api(`/api/items/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ name: '   ' }),
+        });
+        assert.equal(blankNameRes.status, 400);
+        assert.deepEqual(blankNameRes.body, { error: 'Item name is required' });
+
+        const invalidIdRes = await api('/api/items/not-a-valid-id', {
+            method: 'PUT',
+            body: JSON.stringify({ name: 'Renamed' }),
+        });
+        assert.equal(invalidIdRes.status, 404);
+        assert.deepEqual(invalidIdRes.body, { error: 'Item not found' });
+    });
 });
