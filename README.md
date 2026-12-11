@@ -52,3 +52,13 @@ Pocket-Final-Projet-CSC3320/
 └── docs/
     ├── Final_Report.pdf
     └── ai_evidence/
+
+## Application 
+
+- Database Setup: Initialize MySQL with database/schema.sql and load sample data using database/load_mock_inventory.sql.
+
+- Start Backend: In backend/, set DB_HOST, DB_USER, DB_PASSWORD, and DB_NAME=pocket_db, then run npm start.
+
+- Launch Frontend: Open http://localhost:3000 in your browser to use the inventory dashboard, search filters, and offline sync queue.
+
+- Run Tests: Verify backend routes via node --test api.test.js or test CRUD and offline-to-online sync directly in the UI.
