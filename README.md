@@ -9,7 +9,7 @@
 
 ## Project Overview
 
-**Pocket** is a full-stack inventory tracking web application backed by MySQL (`pocket_db`). It allows individuals and shared households to organize personal possessions across primary locations (such as `Home`, `Dorm`, or `Storage Unit`), granular sublocations, and user-defined categories, while supporting fast exact/filtered lookups, offline change queueing, and barcode scan simulation.
+**Pocket** is a full-stack inventory tracking web application backed by MySQL (`pocket_db`). It allows individuals and shared households to organize personal possessions across primary locations (such as `Home`, `Dorm`, or `Storage Unit`), granular sublocations, and user-defined categories, while supporting fast exact/filtered lookups, offline change queueing, and barcode scan simulation. For full AWS RDS database functionality must be on approve ip address to pass online test.
 
 ### Core MVP Features
 
